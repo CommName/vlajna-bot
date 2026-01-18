@@ -14,6 +14,8 @@ pub struct App {
     // TODO change deserialization from u32
     #[serde(default = "app_owner_id")]
     app_owner: UserId,
+
+    llm: crate::llm::groq::Groq,
 }
 
 fn app_owner_id() -> UserId {
@@ -25,8 +27,23 @@ impl App {}
 #[async_trait]
 impl EventHandler for App {
     async fn message(&self, ctx: Context, msg: Message) {
+        if msg.author.bot {
+            return;
+        }
+
         if msg.content.starts_with(self.command_handler.get_prefix()) {
             self.command_handler.handle_command(&ctx, &msg).await;
+        } else {
+            match self.llm.complete_message(&msg.content).await {
+                Ok(response) => {
+                    if let Err(why) = msg.channel_id.say(&ctx.http, response).await {
+                        println!("Error sending message: {why:?}");
+                    }
+                }
+                Err(why) => {
+                    println!("Error generating response: {why:?}");
+                }
+            }
         }
     }
 

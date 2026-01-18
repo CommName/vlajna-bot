@@ -3,6 +3,14 @@ name = "vlajna-bot"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "vlajna_bot"
+
 [dependencies]
+anyhow = "1.0.100"
+chrono = "0.4.43"
+rig-core = "0.28.0"
+serde = { version = "1.0.228", features = ["derive"] }
+serde-env = "0.2.0"
 serenity = "0.12.5"
 tokio = { version = "1.49.0", features = ["full"] }
