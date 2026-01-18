@@ -1,32 +1,7 @@
 use std::env;
 
-use serenity::all::{CreateMessage, User, UserId};
-use serenity::async_trait;
-use serenity::model::channel::Message;
-use serenity::prelude::*;
-
-struct Handler;
-
-#[async_trait]
-impl EventHandler for Handler {
-    async fn message(&self, ctx: Context, msg: Message) {
-        if msg.content == "!ping" {
-            if let Err(why) = msg.channel_id.say(&ctx.http, "Pong!").await {
-                println!("Error sending message: {why:?}");
-            }
-        }
-    }
-
-    async fn ready(&self, ctx: Context, ready: serenity::model::gateway::Ready) {
-        println!("{} is connected!", ready.user.name);
-        let user = UserId::new(153931496770633728);
-        let builder = CreateMessage::new().content(format!("{} is now online!", ready.user.name));
-        match user.direct_message(&ctx, builder).await {
-            Ok(_) => println!("Sent a DM to the bot owner."),
-            Err(why) => println!("Error sending DM: {why:?}"),
-        }
-    }
-}
+use serenity::{Client, all::GatewayIntents};
+use vlajna_bot::*;
 
 #[tokio::main]
 async fn main() {
@@ -37,9 +12,11 @@ async fn main() {
         | GatewayIntents::DIRECT_MESSAGES
         | GatewayIntents::MESSAGE_CONTENT;
 
+    let app: App = serde_env::from_env().expect("Failed to load configuration from environment");
+
     // Create a new instance of the Client, logging in as a bot.
     let mut client = Client::builder(&token, intents)
-        .event_handler(Handler)
+        .event_handler(app)
         .await
         .expect("Err creating client");
 
