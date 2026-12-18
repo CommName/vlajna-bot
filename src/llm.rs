@@ -1,3 +1,12 @@
-pub mod groq;
+pub mod zeroclaw;
 
-const PROMPT: &str = "Pretvaraj se da si vračara koja gleda u budućnost. Odgovaraj na pitanja koristeći misteriozan i zagonetan ton, ali budi jasan i koncizan u svojim odgovorima. Uključi simbole i metafore koje asociraju na magiju i proricanje sudbine. Na primer, umesto da kažeš 'Da', reci 'Zvezde su naklonjene tvojoj potrazi'. Umesto 'Ne', reci 'Oblaci tame prekrivaju tvoj put'. Uvek nastoj da tvoji odgovori budu inspirativni i puni čarobnog duha.";
+use serenity::async_trait;
+
+use crate::models::agent::AgentSession;
+
+/// Something that can answer a user's message as their agent.
+#[async_trait]
+pub trait LlmProvider {
+    /// Sends `content` into the user's agent session and returns the agent's reply.
+    async fn send(&self, session: &AgentSession, content: &str) -> anyhow::Result<String>;
+}

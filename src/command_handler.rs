@@ -1,5 +1,8 @@
-use super::commands::Command;
+use super::commands::{AgentCommand, Command, PingCommand, ResetCommand};
+use crate::models::{context::Context, message::Message, response::Response};
+use crate::repository::{agent_repository::AgentRepository, user_repository::UserRepository};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -8,24 +11,35 @@ pub struct CommandHandler {
     #[serde(default = "default_command_prefix")]
     prefix: String,
     #[serde(skip)]
-    commands: HashMap<String, Box<dyn super::commands::Command + Send + Sync>>,
+    commands: HashMap<String, BoxedCommand>,
 }
 
-impl Default for CommandHandler {
-    fn default() -> Self {
+type BoxedCommand = Box<dyn Command + Send + Sync>;
+
+impl CommandHandler {
+    pub fn new(
+        owner_discord_id: u64,
+        user_repository: Arc<Box<dyn UserRepository + Send + Sync>>,
+        agent_repository: Arc<Box<dyn AgentRepository + Send + Sync>>,
+    ) -> Self {
+        let commands: Vec<BoxedCommand> = vec![
+            Box::new(PingCommand::default()),
+            Box::new(AgentCommand {
+                owner_discord_id,
+                user_repository,
+                agent_repository: Arc::clone(&agent_repository),
+            }),
+            Box::new(ResetCommand { agent_repository }),
+        ];
+
         CommandHandler {
             prefix: default_command_prefix(),
-            commands: default_commadns(),
+            commands: commands
+                .into_iter()
+                .map(|command| (command.handler().to_string(), command))
+                .collect(),
         }
     }
-}
-
-fn default_commadns() -> HashMap<String, Box<dyn super::commands::Command + Send + Sync>> {
-    let mut commands: HashMap<String, Box<dyn super::commands::Command + Send + Sync>> =
-        HashMap::new();
-    let ping_command = super::commands::PingCommand::default();
-    commands.insert(ping_command.handler().to_string(), Box::new(ping_command));
-    commands
 }
 
 fn default_command_prefix() -> String {
@@ -37,21 +51,20 @@ impl CommandHandler {
         &self.prefix
     }
 
+    /// Runs the command named in `msg`. Returns `None` if the message is not a
+    /// known command.
     pub async fn handle_command(
         &self,
-        ctx: &serenity::prelude::Context,
-        msg: &serenity::model::channel::Message,
-    ) {
-        if msg.content.starts_with(&self.prefix) {
-            let command_name = msg
-                .content
-                .trim_start_matches(&self.prefix)
-                .split_whitespace()
-                .next()
-                .unwrap_or("");
-            if let Some(command) = self.commands.get(command_name) {
-                command.execute(ctx, msg).await;
-            }
+        ctx: &Context,
+        msg: &Message,
+    ) -> anyhow::Result<Option<Response>> {
+        let Some(rest) = msg.content.strip_prefix(&self.prefix) else {
+            return Ok(None);
+        };
+        let command_name = rest.split_whitespace().next().unwrap_or("");
+        match self.commands.get(command_name) {
+            Some(command) => command.execute(ctx, msg).await.map(Some),
+            None => Ok(None),
         }
     }
 }

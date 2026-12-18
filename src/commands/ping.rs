@@ -1,4 +1,5 @@
 use super::Command;
+use crate::models::{context::Context, message::Message, response::Response};
 use chrono::{DateTime, Utc};
 use serenity::async_trait;
 
@@ -20,23 +21,10 @@ impl Command for PingCommand {
         "ping"
     }
 
-    async fn execute(
-        &self,
-        ctx: &serenity::prelude::Context,
-        msg: &serenity::model::channel::Message,
-    ) {
-        if let Err(why) = msg
-            .channel_id
-            .say(
-                &ctx.http,
-                format!(
-                    "Pong! Vlajna Bot has been up and running for {} seconds",
-                    (Utc::now() - self.created).num_seconds()
-                ),
-            )
-            .await
-        {
-            println!("Error sending message: {why:?}");
-        }
+    async fn execute(&self, _ctx: &Context, _msg: &Message) -> anyhow::Result<Response> {
+        Ok(Response::new(format!(
+            "Pong! Vlajna Bot has been up and running for {} seconds",
+            (Utc::now() - self.created).num_seconds()
+        )))
     }
 }

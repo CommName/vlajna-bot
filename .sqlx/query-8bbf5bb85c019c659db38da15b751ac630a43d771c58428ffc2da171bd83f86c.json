@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO user_agent (user_id, agent_alias, session_id) VALUES ($1, $2, $3)\n             ON CONFLICT (user_id) DO UPDATE\n             SET agent_alias = EXCLUDED.agent_alias,\n                 session_id = EXCLUDED.session_id,\n                 updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8bbf5bb85c019c659db38da15b751ac630a43d771c58428ffc2da171bd83f86c"
+}

@@ -1,0 +1,22 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            SELECT ud.birthdate\n            FROM user_data ud\n            JOIN discord_id di ON ud.user_id = di.user_id\n            WHERE di.discord_id = $1\n            ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "birthdate",
+        "type_info": "Date"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8"
+      ]
+    },
+    "nullable": [
+      true
+    ]
+  },
+  "hash": "baa6675ad6b88d8f3dbe01cb7f610f291643e4654f9d662651bb45b05bb42df7"
+}
