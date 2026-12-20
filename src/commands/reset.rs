@@ -19,6 +19,10 @@ impl Command for ResetCommand {
         "reset"
     }
 
+    fn description(&self) -> &str {
+        "Starts a new conversation with your agent."
+    }
+
     async fn execute(&self, ctx: &Context, _msg: &Message) -> anyhow::Result<Response> {
         if self.agent_repository.reset_session(ctx.user_id).await? {
             Ok(Response::new("Started a new conversation."))

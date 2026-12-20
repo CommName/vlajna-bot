@@ -28,6 +28,10 @@ impl Command for AgentCommand {
         "agent"
     }
 
+    fn description(&self) -> &str {
+        "Owner only. agent <@user or id> <alias> assigns an agent to a user."
+    }
+
     async fn execute(&self, ctx: &Context, msg: &Message) -> anyhow::Result<Response> {
         if ctx.discord_id != self.owner_discord_id {
             return Ok(Response::new("Not allowed."));

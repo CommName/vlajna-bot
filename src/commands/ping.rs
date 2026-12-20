@@ -21,6 +21,10 @@ impl Command for PingCommand {
         "ping"
     }
 
+    fn description(&self) -> &str {
+        "Checks the bot is up and shows how long it has been running."
+    }
+
     async fn execute(&self, _ctx: &Context, _msg: &Message) -> anyhow::Result<Response> {
         Ok(Response::new(format!(
             "Pong! Vlajna Bot has been up and running for {} seconds",

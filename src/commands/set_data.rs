@@ -18,6 +18,10 @@ impl Command for SetCommand {
         "set"
     }
 
+    fn description(&self) -> &str {
+        "set birthdate <YYYY-MM-DD> saves your birthdate."
+    }
+
     async fn execute(&self, ctx: &Context, msg: &Message) -> anyhow::Result<Response> {
         let parametars: Vec<&str> = msg.content.split_whitespace().collect();
         if parametars.len() < 3 {

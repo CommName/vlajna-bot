@@ -14,5 +14,8 @@ use crate::models::{context::Context, message::Message, response::Response};
 pub trait Command {
     fn handler(&self) -> &str;
 
+    /// One line telling users what the command does and how to call it.
+    fn description(&self) -> &str;
+
     async fn execute(&self, ctx: &Context, msg: &Message) -> anyhow::Result<Response>;
 }
