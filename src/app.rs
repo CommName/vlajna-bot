@@ -2,6 +2,7 @@ use std::sync::Arc;
 
 use crate::channel::UserDirectory;
 use crate::command_handler::CommandHandler;
+use crate::commands::{AgentCommand, PingCommand, ResetCommand};
 use crate::llm::LlmProvider;
 use crate::models::{context, message::Message, response::Response};
 use crate::repository::agent_repository::AgentRepository;
@@ -29,13 +30,21 @@ pub struct AppBuilder {
 
 impl AppBuilder {
     pub fn build(self) -> App {
+        let command_handler = CommandHandler::builder()
+            .command(Box::new(PingCommand::default()))
+            .command(Box::new(AgentCommand {
+                owner_discord_id: self.owner_discord_id,
+                user_repository: Arc::clone(&self.user_repository),
+                agent_repository: Arc::clone(&self.agent_repository),
+                user_directory: self.user_directory,
+            }))
+            .command(Box::new(ResetCommand {
+                agent_repository: Arc::clone(&self.agent_repository),
+            }))
+            .build();
+
         App {
-            command_handler: CommandHandler::new(
-                self.owner_discord_id,
-                Arc::clone(&self.user_repository),
-                Arc::clone(&self.agent_repository),
-                self.user_directory,
-            ),
+            command_handler,
             llm: self.llm,
             user_repository: self.user_repository,
             agent_repository: self.agent_repository,

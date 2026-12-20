@@ -1,9 +1,6 @@
-use super::commands::{AgentCommand, Command, PingCommand, ResetCommand};
-use crate::channel::UserDirectory;
+use super::commands::Command;
 use crate::models::{context::Context, message::Message, response::Response};
-use crate::repository::{agent_repository::AgentRepository, user_repository::UserRepository};
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -15,32 +12,40 @@ pub struct CommandHandler {
     commands: HashMap<String, BoxedCommand>,
 }
 
-type BoxedCommand = Box<dyn Command + Send + Sync>;
+pub type BoxedCommand = Box<dyn Command + Send + Sync>;
 
 impl CommandHandler {
-    pub fn new(
-        owner_discord_id: u64,
-        user_repository: Arc<Box<dyn UserRepository + Send + Sync>>,
-        agent_repository: Arc<Box<dyn AgentRepository + Send + Sync>>,
-        user_directory: Arc<dyn UserDirectory + Send + Sync>,
-    ) -> Self {
-        let commands: Vec<BoxedCommand> = vec![
-            Box::new(PingCommand::default()),
-            Box::new(AgentCommand {
-                owner_discord_id,
-                user_repository,
-                agent_repository: Arc::clone(&agent_repository),
-                user_directory,
-            }),
-            Box::new(ResetCommand { agent_repository }),
-        ];
+    pub fn builder() -> CommandHandlerBuilder {
+        CommandHandlerBuilder::default()
+    }
+}
 
-        CommandHandler {
+/// Collects the commands a [`CommandHandler`] will answer to.
+pub struct CommandHandlerBuilder {
+    prefix: String,
+    commands: HashMap<String, BoxedCommand>,
+}
+
+impl Default for CommandHandlerBuilder {
+    fn default() -> Self {
+        CommandHandlerBuilder {
             prefix: default_command_prefix(),
-            commands: commands
-                .into_iter()
-                .map(|command| (command.handler().to_string(), command))
-                .collect(),
+            commands: HashMap::new(),
+        }
+    }
+}
+
+impl CommandHandlerBuilder {
+    /// Adds `command`. It replaces any command added earlier under the same name.
+    pub fn command(mut self, command: BoxedCommand) -> Self {
+        self.commands.insert(command.handler().to_string(), command);
+        self
+    }
+
+    pub fn build(self) -> CommandHandler {
+        CommandHandler {
+            prefix: self.prefix,
+            commands: self.commands,
         }
     }
 }
@@ -69,5 +74,42 @@ impl CommandHandler {
             Some(command) => command.execute(ctx, msg).await.map(Some),
             None => Ok(None),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::CommandHandler;
+    use crate::commands::PingCommand;
+    use crate::models::{context::Context, message::Message};
+
+    fn ctx() -> Context {
+        Context {
+            user_id: uuid::Uuid::nil(),
+            discord_id: 1,
+        }
+    }
+
+    fn msg(content: &str) -> Message {
+        Message {
+            content: content.to_string(),
+        }
+    }
+
+    #[tokio::test]
+    async fn runs_only_added_commands() {
+        let handler = CommandHandler::builder()
+            .command(Box::new(PingCommand::default()))
+            .build();
+
+        let reply = handler.handle_command(&ctx(), &msg("!ping")).await.unwrap();
+        assert!(reply.unwrap().content.starts_with("Pong!"));
+        assert!(
+            handler
+                .handle_command(&ctx(), &msg("!nope"))
+                .await
+                .unwrap()
+                .is_none()
+        );
     }
 }
