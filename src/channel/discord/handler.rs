@@ -44,7 +44,8 @@ fn split_for_discord(text: &str) -> Vec<String> {
 #[async_trait]
 impl EventHandler for DiscordHandler {
     async fn message(&self, ctx: Context, msg: serenity::model::channel::Message) {
-        if msg.author.bot {
+        // Only answer direct messages; ignore bots and anything sent in a server.
+        if msg.author.bot || msg.guild_id.is_some() {
             return;
         }
 

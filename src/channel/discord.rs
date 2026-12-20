@@ -34,9 +34,9 @@ impl DiscordChannel {
     /// connection ends.
     pub async fn run(self, app: App) -> anyhow::Result<()> {
         // Gateway intents decide which events the bot is notified about.
-        let intents = GatewayIntents::GUILD_MESSAGES
-            | GatewayIntents::DIRECT_MESSAGES
-            | GatewayIntents::MESSAGE_CONTENT;
+        // The bot only talks in direct messages, whose content Discord always
+        // sends, so it needs no server-message or message-content intents.
+        let intents = GatewayIntents::DIRECT_MESSAGES;
 
         let handler = DiscordHandler {
             app,
