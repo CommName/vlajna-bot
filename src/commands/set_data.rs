@@ -1,5 +1,5 @@
+use async_trait::async_trait;
 use chrono::NaiveDate;
-use serenity::async_trait;
 use std::sync::Arc;
 
 use crate::{

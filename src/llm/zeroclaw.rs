@@ -7,9 +7,9 @@
 use std::time::Duration;
 
 use anyhow::{Context as _, anyhow, bail};
+use async_trait::async_trait;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{Value, json};
-use serenity::async_trait;
 use tokio_tungstenite::tungstenite::{
     self, Message as WsMessage, client::IntoClientRequest, http::HeaderValue,
 };
@@ -145,7 +145,7 @@ enum FrameAction {
 
 fn handle_frame(text: &str) -> FrameAction {
     let Ok(frame) = serde_json::from_str::<Value>(text) else {
-        log::debug!("ignoring non-JSON ZeroClaw frame: {text}");
+        tracing::debug!(frame = %text, "ignoring non-JSON ZeroClaw frame");
         return FrameAction::Ignore;
     };
 
@@ -171,7 +171,7 @@ fn handle_frame(text: &str) -> FrameAction {
             .to_string(),
         ),
         other => {
-            log::debug!("ignoring ZeroClaw frame `{other}`");
+            tracing::debug!(frame = %other, "ignoring ZeroClaw frame");
             FrameAction::Ignore
         }
     }

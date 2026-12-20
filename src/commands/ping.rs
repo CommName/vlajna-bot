@@ -1,7 +1,7 @@
 use super::Command;
 use crate::models::{context::Context, message::Message, response::Response};
+use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use serenity::async_trait;
 
 pub struct PingCommand {
     created: DateTime<Utc>,

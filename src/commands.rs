@@ -4,9 +4,9 @@ mod reset;
 mod set_data;
 
 pub use agent::AgentCommand;
+use async_trait::async_trait;
 pub use ping::PingCommand;
 pub use reset::ResetCommand;
-use serenity::async_trait;
 
 use crate::models::{context::Context, message::Message, response::Response};
 

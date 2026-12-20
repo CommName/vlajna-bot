@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use async_trait::async_trait;
 use chrono::NaiveDate;
-use serenity::async_trait;
 
 use crate::models::user::UserData;
 

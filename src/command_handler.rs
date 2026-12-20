@@ -1,4 +1,5 @@
 use super::commands::{AgentCommand, Command, PingCommand, ResetCommand};
+use crate::channel::UserDirectory;
 use crate::models::{context::Context, message::Message, response::Response};
 use crate::repository::{agent_repository::AgentRepository, user_repository::UserRepository};
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ impl CommandHandler {
         owner_discord_id: u64,
         user_repository: Arc<Box<dyn UserRepository + Send + Sync>>,
         agent_repository: Arc<Box<dyn AgentRepository + Send + Sync>>,
+        user_directory: Arc<dyn UserDirectory + Send + Sync>,
     ) -> Self {
         let commands: Vec<BoxedCommand> = vec![
             Box::new(PingCommand::default()),
@@ -28,6 +30,7 @@ impl CommandHandler {
                 owner_discord_id,
                 user_repository,
                 agent_repository: Arc::clone(&agent_repository),
+                user_directory,
             }),
             Box::new(ResetCommand { agent_repository }),
         ];

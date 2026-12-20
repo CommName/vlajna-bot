@@ -1,6 +1,6 @@
 pub mod zeroclaw;
 
-use serenity::async_trait;
+use async_trait::async_trait;
 
 use crate::models::agent::AgentSession;
 

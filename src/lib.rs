@@ -1,4 +1,5 @@
 mod app;
+pub mod channel;
 mod command_handler;
 mod commands;
 mod llm;

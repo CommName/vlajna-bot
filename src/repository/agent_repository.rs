@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use serenity::async_trait;
+use async_trait::async_trait;
 use uuid::Uuid;
 
 use crate::models::agent::AgentSession;

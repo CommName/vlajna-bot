@@ -12,7 +12,7 @@ pub async fn establish_connection() -> Result<sqlx::Pool<sqlx::Postgres>> {
 
     let database_url = format!("postgres://{username}:{password}@{database}/{db_name}");
 
-    println!("Connecting to database at {database_url}");
+    tracing::info!(host = %database, database = %db_name, "connecting to database");
     Ok(sqlx::PgPool::connect(&database_url).await?)
 }
 

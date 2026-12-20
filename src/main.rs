@@ -1,11 +1,13 @@
 use std::{env, sync::Arc, time::Duration};
 
-use serenity::{Client, all::GatewayIntents};
+use tracing_subscriber::EnvFilter;
+use vlajna_bot::channel::discord::{self, DiscordChannel};
 use vlajna_bot::*;
 
 #[tokio::main]
 async fn main() {
     dotenv::dotenv().ok();
+    init_tracing();
 
     let db = establish_connection()
         .await
@@ -16,10 +18,7 @@ async fn main() {
 
     // Login with a bot token from the environment
     let token = env::var("DISCORD_TOKEN").expect("Expected a token in the environment");
-    // Set gateway intents, which decides what events the bot will be notified about
-    let intents = GatewayIntents::GUILD_MESSAGES
-        | GatewayIntents::DIRECT_MESSAGES
-        | GatewayIntents::MESSAGE_CONTENT;
+    let discord = DiscordChannel::new(&token);
 
     let zeroclaw_url =
         env::var("ZEROCLAW_URL").unwrap_or_else(|_| zeroclaw::DEFAULT_URL.to_string());
@@ -40,6 +39,7 @@ async fn main() {
     .expect("Invalid ZeroClaw configuration");
 
     let app: App = AppBuilder {
+        owner_discord_id: discord::OWNER_DISCORD_ID,
         llm: Arc::new(llm),
         user_repository: Arc::new(Box::new(
             vlajna_bot::user_repository::PgUserRepositroy::new(Arc::clone(&db)),
@@ -47,17 +47,19 @@ async fn main() {
         agent_repository: Arc::new(Box::new(
             vlajna_bot::agent_repository::PgAgentRepository::new(Arc::clone(&db)),
         )),
+        user_directory: Arc::new(discord.user_directory()),
     }
     .build();
 
-    // Create a new instance of the Client, logging in as a bot.
-    let mut client = Client::builder(&token, intents)
-        .event_handler(app)
-        .await
-        .expect("Err creating client");
-
-    // Start listening for events by starting a single shard
-    if let Err(why) = client.start().await {
-        println!("Client error: {why:?}");
+    if let Err(why) = discord.run(app).await {
+        tracing::error!(error = ?why, "Discord client stopped");
     }
+}
+
+/// Logs to stdout. `RUST_LOG` sets the levels; by default this crate logs at
+/// `info` and dependencies only at `warn`.
+fn init_tracing() {
+    let filter = EnvFilter::try_from_default_env()
+        .unwrap_or_else(|_| EnvFilter::new("warn,vlajna_bot=info"));
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 }

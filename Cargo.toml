@@ -8,10 +8,10 @@ name = "vlajna_bot"
 
 [dependencies]
 anyhow = "1.0.100"
+async-trait = "0.1.92"
 chrono = "0.4.43"
 dotenv = "0.15.0"
 futures-util = { version = "0.3.31", default-features = false, features = ["sink", "std"] }
-log = "0.4.29"
 serde = { version = "1.0.228", features = ["derive"] }
 serde-env = "0.2.0"
 serde_json = "1.0.149"
@@ -19,5 +19,7 @@ serenity = "0.12.5"
 sqlx = { version = "0.8.6", features = ["chrono", "migrate", "postgres", "runtime-tokio", "uuid"] }
 tokio = { version = "1.49.0", features = ["full"] }
 tokio-tungstenite = "0.21.0"
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 url = "2.5.8"
 uuid = { version = "1.19.0", features = ["v4"] }
