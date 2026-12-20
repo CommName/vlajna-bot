@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::channel::UserDirectory;
 use crate::command_handler::CommandHandler;
-use crate::commands::{AgentCommand, PingCommand, ResetCommand};
+use crate::commands::{AgentCommand, PingCommand, ResetCommand, ShellCommand};
 use crate::llm::LlmProvider;
 use crate::models::{context, message::Message, response::Response};
 use crate::repository::agent_repository::AgentRepository;
@@ -38,6 +38,7 @@ impl AppBuilder {
                 agent_repository: Arc::clone(&self.agent_repository),
                 user_directory: self.user_directory,
             }))
+            .command(Box::new(ShellCommand::new(self.owner_discord_id)))
             .command(Box::new(ResetCommand {
                 agent_repository: Arc::clone(&self.agent_repository),
             }))
