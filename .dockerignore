@@ -1,0 +1,6 @@
+target/
+.git/
+.env
+README.md
+Makefile
+docker-compose.yml
