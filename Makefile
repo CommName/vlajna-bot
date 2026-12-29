@@ -3,7 +3,7 @@ TAG        ?= latest
 REMOTE     ?= commname@lenovoserver.lan
 REMOTE_DIR ?= ~/vlajna-bot
 
-.PHONY: build push-image copy-files restart deploy
+.PHONY: build push-image copy-files restart clean-images deploy
 
 ## Build the Docker image locally
 build:
@@ -22,5 +22,10 @@ copy-files:
 restart:
 	ssh $(REMOTE) 'cd $(REMOTE_DIR) && docker compose up -d --remove-orphans'
 
-## Build, ship and restart vlajna-bot on the server
+## Remove old vlajna-bot images on the server (left dangling once :latest moves to the new image)
+clean-images:
+	ssh $(REMOTE) 'docker image prune -f --filter "label=app=vlajna-bot"'
+
+## Build, ship, restart vlajna-bot on the server, then remove old images
 deploy: push-image copy-files restart
+	$(MAKE) clean-images
