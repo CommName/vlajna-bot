@@ -1,4 +1,5 @@
 mod agent;
+mod credits;
 mod ping;
 mod reset;
 mod set_data;
@@ -6,6 +7,7 @@ mod shell;
 
 pub use agent::AgentCommand;
 use async_trait::async_trait;
+pub use credits::CreditsCommand;
 pub use ping::PingCommand;
 pub use reset::ResetCommand;
 pub use shell::ShellCommand;

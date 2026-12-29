@@ -2,6 +2,7 @@ use serenity::all::{CreateMessage, UserId};
 use serenity::async_trait;
 use serenity::prelude::*;
 
+use super::reactions::random_acknowledgement;
 use crate::app::App;
 use crate::models::{context, message::Message};
 
@@ -49,6 +50,11 @@ impl EventHandler for DiscordHandler {
             return;
         }
 
+        // Acknowledge the message before doing any work on it.
+        if let Err(why) = msg.react(&ctx.http, random_acknowledgement()).await {
+            tracing::warn!(error = ?why, "failed to react to message");
+        }
+
         let discord_id = msg.author.id.get();
         let user_id = match self.app.get_or_create_user(discord_id).await {
             Ok(user_id) => user_id,
@@ -58,20 +64,23 @@ impl EventHandler for DiscordHandler {
             }
         };
 
-        // The agent can take a while; show that the bot is working on it.
-        if let Err(why) = msg.channel_id.broadcast_typing(&ctx.http).await {
-            tracing::warn!(error = ?why, "failed to send typing indicator");
-        }
+        // The agent can take a while; show the bot as typing until it is done.
+        // Discord clears the indicator after about 10 seconds, so it is resent
+        // in the background until `typing` is stopped or dropped.
+        let typing = msg.channel_id.start_typing(&ctx.http);
 
         let app_ctx = context::Context {
             user_id,
             discord_id,
         };
-        match self
+        let result = self
             .app
             .handle_message(&app_ctx, &Message::from(&msg))
-            .await
-        {
+            .await;
+        // Stop before replying, so the indicator doesn't reappear after the reply.
+        typing.stop();
+
+        match result {
             Ok(Some(response)) => {
                 for piece in split_for_discord(&response.content) {
                     if let Err(why) = msg.channel_id.say(&ctx.http, piece).await {

@@ -9,6 +9,7 @@ use std::time::Duration;
 use anyhow::{Context as _, anyhow, bail};
 use async_trait::async_trait;
 use futures_util::{SinkExt, StreamExt};
+use secrecy::{ExposeSecret, SecretString};
 use serde_json::{Value, json};
 use tokio_tungstenite::tungstenite::{
     self, Message as WsMessage, client::IntoClientRequest, http::HeaderValue,
@@ -23,14 +24,18 @@ pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 
 pub struct ZeroClaw {
     base_url: Url,
-    token: Option<String>,
+    token: Option<SecretString>,
     timeout: Duration,
 }
 
 impl ZeroClaw {
     /// `base_url` is the gateway address, e.g. `ws://127.0.0.1:42617`.
     /// `http(s)://` is accepted too and converted to `ws(s)://`.
-    pub fn new(base_url: &str, token: Option<String>, timeout: Duration) -> anyhow::Result<Self> {
+    pub fn new(
+        base_url: &str,
+        token: Option<SecretString>,
+        timeout: Duration,
+    ) -> anyhow::Result<Self> {
         let mut base_url =
             Url::parse(base_url).with_context(|| format!("invalid ZeroClaw URL `{base_url}`"))?;
         let scheme = match base_url.scheme() {
@@ -44,7 +49,7 @@ impl ZeroClaw {
 
         Ok(ZeroClaw {
             base_url,
-            token: token.filter(|t| !t.is_empty()),
+            token: token.filter(|t| !t.expose_secret().is_empty()),
             timeout,
         })
     }
@@ -62,10 +67,10 @@ impl ZeroClaw {
     async fn run_turn(&self, session: &AgentSession, content: &str) -> anyhow::Result<String> {
         let mut request = self.chat_url(session).as_str().into_client_request()?;
         if let Some(token) = &self.token {
-            request.headers_mut().insert(
-                "Authorization",
-                HeaderValue::from_str(&format!("Bearer {token}"))?,
-            );
+            let mut value = HeaderValue::from_str(&format!("Bearer {}", token.expose_secret()))?;
+            // Keeps the token out of debug output of the request.
+            value.set_sensitive(true);
+            request.headers_mut().insert("Authorization", value);
         }
 
         let (mut ws, _) = tokio_tungstenite::connect_async(request)
@@ -204,7 +209,7 @@ mod tests {
 
     #[test]
     fn empty_token_means_no_token() {
-        let client = ZeroClaw::new(DEFAULT_URL, Some(String::new()), DEFAULT_TIMEOUT).unwrap();
+        let client = ZeroClaw::new(DEFAULT_URL, Some("".into()), DEFAULT_TIMEOUT).unwrap();
         assert!(client.token.is_none());
     }
 

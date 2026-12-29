@@ -1,7 +1,9 @@
 mod handler;
 mod message;
+mod reactions;
 mod user_directory;
 
+use secrecy::{ExposeSecret, SecretString};
 use serenity::Client;
 use serenity::all::{GatewayIntents, UserId};
 
@@ -15,14 +17,12 @@ pub const OWNER_DISCORD_ID: u64 = 153931496770633728;
 
 /// Connects the app to Discord.
 pub struct DiscordChannel {
-    token: String,
+    token: SecretString,
 }
 
 impl DiscordChannel {
-    pub fn new(token: &str) -> Self {
-        DiscordChannel {
-            token: token.to_string(),
-        }
+    pub fn new(token: SecretString) -> Self {
+        DiscordChannel { token }
     }
 
     /// Reads and writes Discord mentions.
@@ -42,7 +42,7 @@ impl DiscordChannel {
             app,
             owner: UserId::new(OWNER_DISCORD_ID),
         };
-        let mut client = Client::builder(&self.token, intents)
+        let mut client = Client::builder(self.token.expose_secret(), intents)
             .event_handler(handler)
             .await?;
 

@@ -2,6 +2,7 @@ mod app;
 pub mod channel;
 mod command_handler;
 mod commands;
+pub mod credits;
 mod llm;
 mod models;
 mod repository;

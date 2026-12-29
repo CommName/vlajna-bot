@@ -2,10 +2,12 @@ use std::sync::Arc;
 
 use crate::channel::UserDirectory;
 use crate::command_handler::CommandHandler;
-use crate::commands::{AgentCommand, PingCommand, ResetCommand, ShellCommand};
+use crate::commands::{AgentCommand, CreditsCommand, PingCommand, ResetCommand, ShellCommand};
+use crate::credits::CreditsProvider;
 use crate::llm::LlmProvider;
 use crate::models::{context, message::Message, response::Response};
 use crate::repository::agent_repository::AgentRepository;
+use crate::repository::credentials_repository::CredentialsRepository;
 use crate::repository::user_repository::{UserRepository, get_or_create_user};
 
 const NO_AGENT_REPLY: &str =
@@ -26,6 +28,9 @@ pub struct AppBuilder {
     pub user_repository: Arc<Box<dyn UserRepository + Send + Sync>>,
     pub agent_repository: Arc<Box<dyn AgentRepository + Send + Sync>>,
     pub user_directory: Arc<dyn UserDirectory + Send + Sync>,
+    pub credentials_repository: Arc<dyn CredentialsRepository + Send + Sync>,
+    /// Providers listed by `!credits`.
+    pub credits_providers: Vec<Box<dyn CreditsProvider + Send + Sync>>,
 }
 
 impl AppBuilder {
@@ -39,6 +44,11 @@ impl AppBuilder {
                 user_directory: self.user_directory,
             }))
             .command(Box::new(ShellCommand::new(self.owner_discord_id)))
+            .command(Box::new(CreditsCommand {
+                owner_discord_id: self.owner_discord_id,
+                credentials_repository: self.credentials_repository,
+                providers: self.credits_providers,
+            }))
             .command(Box::new(ResetCommand {
                 agent_repository: Arc::clone(&self.agent_repository),
             }))

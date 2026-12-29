@@ -2,6 +2,7 @@ use anyhow::Result;
 use sqlx::migrate;
 
 pub mod agent_repository;
+pub mod credentials_repository;
 pub mod user_repository;
 
 pub async fn establish_connection() -> Result<sqlx::Pool<sqlx::Postgres>> {

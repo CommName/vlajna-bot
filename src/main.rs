@@ -1,7 +1,9 @@
 use std::{env, sync::Arc, time::Duration};
 
+use secrecy::SecretString;
 use tracing_subscriber::EnvFilter;
 use vlajna_bot::channel::discord::{self, DiscordChannel};
+use vlajna_bot::credits::deepseek::{self, DeepSeek};
 use vlajna_bot::*;
 
 #[tokio::main]
@@ -18,7 +20,7 @@ async fn main() {
 
     // Login with a bot token from the environment
     let token = env::var("DISCORD_TOKEN").expect("Expected a token in the environment");
-    let discord = DiscordChannel::new(&token);
+    let discord = DiscordChannel::new(token.into());
 
     let zeroclaw_url =
         env::var("ZEROCLAW_URL").unwrap_or_else(|_| zeroclaw::DEFAULT_URL.to_string());
@@ -33,10 +35,12 @@ async fn main() {
         .unwrap_or(zeroclaw::DEFAULT_TIMEOUT);
     let llm = zeroclaw::ZeroClaw::new(
         &zeroclaw_url,
-        env::var("ZEROCLAW_TOKEN").ok(),
+        env::var("ZEROCLAW_TOKEN").ok().map(SecretString::from),
         zeroclaw_timeout,
     )
     .expect("Invalid ZeroClaw configuration");
+
+    let deepseek = DeepSeek::new(deepseek::DEFAULT_URL).expect("Failed to create DeepSeek client");
 
     let app: App = AppBuilder {
         owner_discord_id: discord::OWNER_DISCORD_ID,
@@ -48,6 +52,10 @@ async fn main() {
             vlajna_bot::agent_repository::PgAgentRepository::new(Arc::clone(&db)),
         )),
         user_directory: Arc::new(discord.user_directory()),
+        credentials_repository: Arc::new(
+            vlajna_bot::credentials_repository::PgCredentialsRepository::new(Arc::clone(&db)),
+        ),
+        credits_providers: vec![Box::new(deepseek)],
     }
     .build();
 
